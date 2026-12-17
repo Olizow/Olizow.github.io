@@ -179,4 +179,70 @@
       new_count: focus.filter((f) => f.tags.includes('Новый')).length,
     };
   };
+  /* ---------- Возраст долга ---------- */
+  const dayNum = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5;
+  NP.calc.AGE = [
+    { label: 'До 30 дней', max: 30 }, { label: '1–3 месяца', max: 91 }, { label: '3–6 месяцев', max: 182 },
+    { label: '6–12 месяцев', max: 365 }, { label: '1–2 года', max: 730 }, { label: 'Больше 2 лет', max: Infinity },
+  ];
+  NP.calc.aging = (sel, ctx) => {
+    const now = dayNum(ctx.reportDate);
+    const out = NP.calc.AGE.map((b) => ({ label: b.label, amount: 0, count: 0 }));
+    sel.forEach((r) => {
+      const d = now - dayNum(r.date);
+      const i = NP.calc.AGE.findIndex((b) => d <= b.max);
+      out[i].amount += r.amount; out[i].count += 1;
+    });
+    const total = sum(sel);
+    return out.map((o) => ({ ...o, amount: Math.round(o.amount), share: pct(o.amount, total) }));
+  };
+
+  /* ---------- Сравнение двух выгрузок ---------- */
+  NP.calc.pkey = (r) => r.id + '|' + r.date + '|' + r.amount;
+  NP.calc.compare = (prevSel, curSel) => {
+    const pk = new Map(prevSel.map((r) => [NP.calc.pkey(r), r]));
+    const ck = new Map(curSel.map((r) => [NP.calc.pkey(r), r]));
+    const closed = prevSel.filter((r) => !ck.has(NP.calc.pkey(r)));
+    const added = curSel.filter((r) => !pk.has(NP.calc.pkey(r)));
+    const curOrgs = new Set(curSel.map((r) => r.key));
+    const byOrg = {};
+    closed.forEach((r) => {
+      const o = byOrg[r.key] = byOrg[r.key] || { key: r.key, org: r.org, branch: r.branch, amount: 0, count: 0 };
+      o.amount += r.amount; o.count += 1;
+    });
+    const orgsClosed = Object.values(byOrg).filter((o) => !curOrgs.has(o.key));
+    return {
+      prevTotal: Math.round(sum(prevSel)), curTotal: Math.round(sum(curSel)),
+      closedAmount: Math.round(sum(closed)), closedCount: closed.length,
+      addedAmount: Math.round(sum(added)), addedCount: added.length,
+      orgsClosed: orgsClosed.length,
+      topClosed: Object.values(byOrg).sort((a, b) => b.amount - a.amount).slice(0, 5)
+        .map((o) => ({ ...o, amount: Math.round(o.amount), full: !curOrgs.has(o.key) })),
+    };
+  };
+
+  /* ---------- Рейтинг регионов по динамике ---------- */
+  NP.calc.regionDyn = (sel, ctx, prevSel) => {
+    const prevYear = String(Number(ctx.cur) - 1);
+    const g = {};
+    const get = (b) => (g[b] = g[b] || { branch: b, amount: 0, ytd: 0, prevYtd: 0, prevAmt: null });
+    sel.forEach((r) => {
+      const o = get(r.branch);
+      o.amount += r.amount;
+      const m = Number(r.month.slice(5));
+      if (m <= ctx.month) {
+        if (r.year === ctx.cur) o.ytd += r.amount;
+        if (r.year === prevYear) o.prevYtd += r.amount;
+      }
+    });
+    if (prevSel) {
+      Object.values(g).forEach((o) => { o.prevAmt = 0; });
+      prevSel.forEach((r) => { const o = get(r.branch); o.prevAmt = (o.prevAmt || 0) + r.amount; });
+    }
+    return Object.values(g).map((o) => ({
+      branch: o.branch, amount: Math.round(o.amount), ytd: Math.round(o.ytd), prevYtd: Math.round(o.prevYtd),
+      yoy: o.prevYtd ? Math.round((o.ytd / o.prevYtd - 1) * 1000) / 10 : null,
+      delta: o.prevAmt === null ? null : Math.round(o.amount - o.prevAmt),
+    })).sort((a, b) => (b.yoy ?? -1e9) - (a.yoy ?? -1e9) || b.amount - a.amount);
+  };
 })();

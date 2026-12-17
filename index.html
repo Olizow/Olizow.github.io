@@ -3,31 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Olizow — нераспознанные платежи</title>
-<meta name="claude:search" content="Дашборд нераспознанных платежей Olizow: пользователь загружает выгрузку Excel и видит остаток по годам, каналам, регионам и организациям, выводы, прогноз и компании для фокуса. Липкая панель фильтров с навигацией по разделам, графики, таблицы и боковая панель с платежами компании.">
+<title>Нераспознанные платежи — Олизов Ш.</title>
+<meta name="claude:search" content="Дашборд нераспознанных платежей регионального директора: пользователь загружает выгрузку Excel и видит остаток по годам, каналам, регионам, возрасту долга и организациям, сравнение с прошлой выгрузкой, цель расчистки, выводы, прогноз и компании для фокуса с отметками и шаблоном письма. Липкая панель фильтров с навигацией, анимированные графики, боковая карточка компании.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div class="np-top">Региональный директор Департамента развития накопительного страхования жизни Олизов&nbsp;Ш.</div>
 <main class="np">
 
   <!-- ===== Экран загрузки ===== -->
   <section class="np-upload" id="upload">
-    <div class="np-brand">Olizow</div>
     <h1 class="np-title">Нераспознанные платежи от компаний</h1>
-    <p class="np-lead">Региональный директор — <b>Шамиль</b>, за ним закреплены все регионы выгрузки. Загрузите выгрузку нераспознанных платежей (Excel). Дашборд покажет остаток по годам, каналам, региональному директору, регионам и организациям, выводы, прогноз на следующий год и компании для фокуса.</p>
+    <p class="np-lead">Загрузите выгрузку нераспознанных платежей (Excel). Дашборд покажет остаток по годам, каналам, регионам, возрасту долга и организациям, изменения с прошлой выгрузки, выводы, прогноз на следующий год и компании для фокуса.</p>
+    <div class="np-saved" id="saved" hidden>
+      <div><b>Последняя выгрузка:</b> <span id="saved-name"></span></div>
+      <div class="np-saved-btns">
+        <button class="np-btn np-primary" id="saved-open" type="button">Открыть</button>
+        <button class="np-btn" id="saved-forget" type="button">Забыть файлы</button>
+      </div>
+    </div>
     <label class="np-drop" id="drop">
       <input type="file" id="file" accept=".xlsx,.xls,.xlsm">
+      <span class="np-drop-icon" aria-hidden="true">⇪</span>
       <span class="np-drop-title">Выберите файл или перетащите его сюда</span>
       <span class="np-drop-sub">.xlsx — листы «до 2026 года» и «2026 год» (или любой лист с колонками «Дата выписки», «Плановая сумма»)</span>
     </label>
+    <p class="np-demo-row"><button class="np-btn" id="demo" type="button">Посмотреть на примере</button> <span class="np-note">придуманные данные, чтобы познакомиться с дашбордом</span></p>
     <ol class="np-steps">
       <li><b>Загрузите Excel</b><span>выгрузку нераспознанных платежей</span></li>
       <li><b>Смотрите разделы</b><span>меню сверху ведёт к нужному месту</span></li>
       <li><b>Фильтруйте кликом</b><span>по столбцу, строке или компании</span></li>
+      <li><b>Загружайте каждый месяц</b><span>дашборд сам покажет, что распознано</span></li>
     </ol>
-    <p class="np-privacy">🔒 Файл обрабатывается только в вашем браузере и никуда не отправляется. После закрытия вкладки данные не сохраняются.</p>
+    <p class="np-privacy">🔒 Файл обрабатывается только в вашем браузере и никуда не отправляется. Последние выгрузки, отметки по компаниям и цель хранятся только на этом компьютере; «Забыть файлы» удаляет выгрузки.</p>
     <p class="np-error" id="upload-error" hidden></p>
   </section>
 
@@ -35,21 +45,26 @@
   <div class="np-dash" id="dash" hidden>
     <header class="np-head" id="top">
       <div class="np-head-row">
-        <div>
-          <div class="np-brand">Olizow · региональный директор Шамиль</div>
-          <h1 class="np-title">Нераспознанные платежи от компаний</h1>
+        <h1 class="np-title">Нераспознанные платежи от компаний</h1>
+        <div class="np-actions">
+          <button class="np-btn" id="reload" type="button">Другой файл</button>
+          <label class="np-btn" id="cmp-label">Сравнить с прошлой<input type="file" id="cmp-file" accept=".xlsx,.xls,.xlsm" hidden></label>
+          <button class="np-btn" id="share" type="button">Ссылка на вид</button>
+          <button class="np-btn" id="print" type="button">Печать / PDF</button>
         </div>
-        <button class="np-btn" id="reload" type="button">Загрузить другой файл</button>
       </div>
+      <p class="np-demo-banner" id="demo-banner" hidden>Это пример на придуманных данных. Загрузите свою выгрузку, чтобы увидеть реальные цифры.</p>
       <p class="np-lead">На <span data-k="reportDateRu" data-src="ctx"></span> не распознано <b data-k="amount" data-src="kpi" data-f="int"></b> ₸ — <b data-k="count" data-src="kpi" data-f="int"></b> платежей от <b data-k="orgs" data-src="kpi" data-f="int"></b> организаций. <b data-k="old_share" data-src="kpi" data-f="pct"></b> суммы — платежи прошлых лет (до <span data-k="cur" data-src="ctx"></span> г.). Больше всего остатка — <b data-k="top_branch" data-src="kpi"></b>.</p>
       <p class="np-warn" id="warnings" hidden></p>
-
+      <details class="np-quality" id="quality">
+        <summary>Проверка выгрузки: <span id="q-sum"></span></summary>
+        <ul id="q-list"></ul>
+      </details>
     </header>
 
     <div class="np-bar" id="bar">
       <button class="np-btn np-ftoggle" id="f-toggle" type="button" aria-expanded="false" aria-controls="filters">Фильтры</button>
       <div class="np-filters collapsed" id="filters" role="group" aria-label="Фильтры">
-        <label class="np-f"><span>Рег. директор</span><select id="f-dir" aria-label="Региональный директор"></select></label>
         <label class="np-f"><span>Регион</span><select id="f-branch" aria-label="Регион"></select></label>
         <label class="np-f"><span>Канал</span><select id="f-channel" aria-label="Канал"></select></label>
         <label class="np-f"><span>Год поступления</span><select id="f-year" aria-label="Год поступления"></select></label>
@@ -58,22 +73,33 @@
       </div>
       <div class="np-chips" id="chips" aria-live="polite"></div>
       <nav class="np-nav" id="nav" aria-label="Разделы">
-        <a href="#kpis">Обзор</a><a href="#insights">Выводы</a><a href="#recommendations">Рекомендации</a><a href="#forecast">Прогноз</a><a href="#focus">Фокус</a><a href="#years">По годам</a><a href="#directors">Директор и каналы</a><a href="#regions">Регионы</a><a href="#matrix">Динамика</a><a href="#orgs">Организации</a>
+        <button type="button" data-go="kpis">Обзор</button><button type="button" data-go="progress">Изменения и цель</button><button type="button" data-go="insights">Выводы</button><button type="button" data-go="recommendations">Рекомендации</button><button type="button" data-go="forecast">Прогноз</button><button type="button" data-go="focus">Фокус</button><button type="button" data-go="years">По годам</button><button type="button" data-go="aging">Возраст и каналы</button><button type="button" data-go="regions">Регионы</button><button type="button" data-go="matrix">Динамика</button><button type="button" data-go="orgs">Организации</button>
       </nav>
     </div>
-    <p class="np-hint">Нажмите на столбец или строку, чтобы отфильтровать весь дашборд, — выбранные фильтры появятся в панели сверху. Нажмите на название компании, чтобы открыть её платежи.</p>
+    <p class="np-hint">Нажмите на столбец или строку, чтобы отфильтровать весь дашборд, — выбранные фильтры появятся в панели сверху. Нажмите на название компании, чтобы открыть её карточку.</p>
 
     <section class="np-kpis" id="kpis">
-      <div class="np-card"><div class="np-k-label">Нераспознано, ₸</div><div class="np-k-val" data-k="amount" data-src="kpi" data-f="int"></div><div class="np-k-sub">плановая сумма к распознанию</div></div>
+      <div class="np-card"><div class="np-k-label">Нераспознано, ₸</div><div class="np-k-val" data-k="amount" data-src="kpi" data-f="int"></div><div class="np-k-sub" id="kpi-delta">плановая сумма к распознанию</div></div>
       <div class="np-card"><div class="np-k-label">Платежей</div><div class="np-k-val" data-k="count" data-src="kpi" data-f="int"></div><div class="np-k-sub">из них по спискам MT102: <span data-k="mt102" data-src="kpi" data-f="int"></span></div></div>
       <div class="np-card"><div class="np-k-label">Организаций</div><div class="np-k-val" data-k="orgs" data-src="kpi" data-f="int"></div><div class="np-k-sub">с нераспознанными платежами</div></div>
       <div class="np-card"><div class="np-k-label">Прошлые годы (до <span data-k="cur" data-src="ctx"></span>), ₸</div><div class="np-k-val np-bad" data-k="old_amount" data-src="kpi" data-f="int"></div><div class="np-k-sub"><span data-k="old_count" data-src="kpi" data-f="int"></span> платежей — в первую очередь на расчистку</div></div>
       <div class="np-card"><div class="np-k-label">Поступило в <span data-k="cur" data-src="ctx"></span>, ₸</div><div class="np-k-val" data-k="new_amount" data-src="kpi" data-f="int"></div><div class="np-k-sub"><span data-k="new_count" data-src="kpi" data-f="int"></span> платежей текущего года</div></div>
     </section>
 
+    <div class="np-grid" id="progress">
+      <section class="np-sec" id="compare">
+        <h2 class="np-h2">Что изменилось с прошлой выгрузки</h2>
+        <div id="cmp-body"></div>
+      </section>
+      <section class="np-sec" id="goal">
+        <h2 class="np-h2">Цель по расчистке хвостов</h2>
+        <div id="goal-body"></div>
+      </section>
+    </div>
+
     <section class="np-sec" id="insights">
       <h2 class="np-h2">Выводы</h2>
-      <p class="np-note">Считаются по выбранным фильтрам: можно смотреть выводы по директору, региону или каналу.</p>
+      <p class="np-note">Считаются по выбранным фильтрам: можно смотреть выводы по региону, каналу или году.</p>
       <ul class="np-list">
         <li><b>Основная проблема — старые хвосты.</b> <b data-k="old_share" data-src="ins" data-f="pct"></b> остатка — платежи до <span data-k="cur" data-src="ctx"></span> г., из них <b data-k="very_old" data-src="ins" data-f="int"></b> ₸ висят с <span data-k="veryOldTo" data-src="ctx"></span> г. и раньше. Чем старше платёж, тем труднее найти по нему список.</li>
         <li><b>Остаток сконцентрирован.</b> На 20 компаний приходится <b data-k="top20_share" data-src="ins" data-f="pct"></b> всей суммы, поэтому работа с ними даёт максимальный эффект.</li>
@@ -93,8 +119,8 @@
         <li><b>Старые хвосты:</b> провести акты сверки с бухгалтериями и запросить архивные списки. Что распознать не удаётся, решить по регламенту, а не держать в остатке годами.</li>
         <li><b>Устранить причину у хронических компаний.</b> Договориться о ежемесячной отправке списка застрахованных вместе с платежом (MT102) и о едином шаблоне назначения платежа: БИН, период, вид страхования.</li>
         <li><b>Правило 30 дней для новых платежей:</b> каждый новый нераспознанный платёж разобрать в течение месяца, чтобы текущий год не ушёл в хвосты.</li>
-        <li><b>Закрепить канал и ответственного</b> за всеми платежами без канала.</li>
-        <li><b>Цель на <span data-k="next" data-src="ctx"></span> г. (предложение):</b> к середине года сократить хвосты прошлых лет вдвое, а новые нераспознанные за год удержать ниже базового прогноза (<b data-k="fc_base" data-src="ins" data-f="int"></b> ₸). Прогресс видно, если раз в месяц загружать свежую выгрузку.</li>
+        <li><b>Закрепить канал и ответственного</b> за всеми платежами без канала. Ответственного и статус по компании можно отметить в её карточке.</li>
+        <li><b>Цель на <span data-k="next" data-src="ctx"></span> г. (предложение):</b> к середине года сократить хвосты прошлых лет вдвое, а новые нераспознанные за год удержать ниже базового прогноза (<b data-k="fc_base" data-src="ins" data-f="int"></b> ₸). Поставьте цель в разделе «Изменения и цель» и загружайте свежую выгрузку раз в месяц.</li>
       </ol>
     </section>
 
@@ -118,17 +144,17 @@
 
     <section class="np-sec" id="focus">
       <h2 class="np-h2">Каким компаниям уделить фокус</h2>
-      <p class="np-note">Порядок — по ожидаемому остатку на конец <span data-k="next" data-src="ctx"></span> г. без расчистки. <b>A</b> — от 1 млн ₸ (<span data-k="a_count" data-src="ins" data-f="int"></span> компаний), <b>B</b> — 300 тыс – 1 млн ₸, <b>C</b> — меньше. Признаки: <b>Крупный хвост</b> — от 500 тыс ₸ платежей прошлых лет; <b>Хронический</b> — нераспознанные в 4+ годах; <b>Рост</b> — прогноз в 1,5+ раза больше остатка прошлого года (<span data-k="grow_count" data-src="ins" data-f="int"></span> компаний); <b>Новый</b> — проблема появилась только в текущем году (<span data-k="new_count" data-src="ins" data-f="int"></span> компаний). Нажмите на название, чтобы открыть платежи компании.</p>
+      <p class="np-note">Порядок — по ожидаемому остатку на конец <span data-k="next" data-src="ctx"></span> г. без расчистки. <b>A</b> — от 1 млн ₸ (<span data-k="a_count" data-src="ins" data-f="int"></span> компаний), <b>B</b> — 300 тыс – 1 млн ₸, <b>C</b> — меньше. Признаки: <b>Крупный хвост</b> — от 500 тыс ₸ платежей прошлых лет; <b>Хронический</b> — нераспознанные в 4+ годах; <b>Рост</b> — прогноз в 1,5+ раза больше остатка прошлого года (<span data-k="grow_count" data-src="ins" data-f="int"></span> компаний); <b>Новый</b> — проблема появилась только в текущем году (<span data-k="new_count" data-src="ins" data-f="int"></span> компаний). Нажмите на название, чтобы открыть карточку: платежи, отметки и письмо в бухгалтерию.</p>
       <div class="np-filters">
         <label class="np-f"><span>Приоритет</span><select id="focus-pri"><option value="">Все</option><option>A</option><option>B</option><option>C</option></select></label>
         <label class="np-f"><span>Признак</span><select id="focus-tag"><option value="">Все</option><option>Крупный хвост</option><option>Хронический</option><option>Рост</option><option>Новый</option></select></label>
+        <label class="np-f"><span>Статус работы</span><select id="focus-st"><option value="">Все</option><option value="-">Без статуса</option></select></label>
         <button class="np-btn" id="focus-copy" type="button">Копировать список</button>
         <button class="np-btn" id="focus-csv" type="button">Скачать CSV</button>
-        <span class="np-note np-done" id="focus-copied" hidden>Скопировано — вставьте в Excel</span>
       </div>
       <div class="np-scroll">
         <table class="np-table np-focus">
-          <thead><tr><th>Приор.</th><th>Организация</th><th>Регион</th><th>Директор</th><th class="num">Хвост прошлых лет, ₸</th><th class="num"><span data-k="cur" data-src="ctx"></span>, ₸</th><th class="num">Прогноз <span data-k="next" data-src="ctx"></span>, ₸</th><th class="num">К концу <span data-k="next" data-src="ctx"></span>, ₸</th><th class="num">Лет с долгом</th><th>Признаки</th><th>Что сделать</th></tr></thead>
+          <thead><tr><th>Приор.</th><th>Организация</th><th>Регион</th><th class="num">Хвост прошлых лет, ₸</th><th class="num"><span data-k="cur" data-src="ctx"></span>, ₸</th><th class="num">Прогноз <span data-k="next" data-src="ctx"></span>, ₸</th><th class="num">К концу <span data-k="next" data-src="ctx"></span>, ₸</th><th class="num">Лет с долгом</th><th>Признаки</th><th>Статус</th><th>Что сделать</th></tr></thead>
           <tbody id="focus-body"></tbody>
         </table>
       </div>
@@ -137,7 +163,7 @@
 
     <section class="np-sec" id="years">
       <h2 class="np-h2">Остаток по годам поступления платежа</h2>
-      <p class="np-note">Сколько ещё не распознано из платежей каждого года. Чем меньше столбик прошлых лет, тем лучше расчищены хвосты. Цвет — канал.</p>
+      <p class="np-note">Сколько ещё не распознано из платежей каждого года. Чем меньше столбик прошлых лет, тем лучше расчищены хвосты. Цвет — канал. Клик по столбцу — фильтр по году.</p>
       <div class="np-legend">
         <span class="np-lg"><i class="np-sw sw-c0"></i>СТР</span>
         <span class="np-lg"><i class="np-sw sw-c1"></i>ТОО Аулетты</span>
@@ -146,65 +172,91 @@
       <div class="np-chart np-chart-tall" id="year-chart"></div>
     </section>
 
-    <div class="np-grid">
-      <section class="np-sec" id="directors">
-        <h2 class="np-h2">По региональному директору</h2>
-        <p class="np-note">Сумма остатка, в скобках — число платежей.</p>
-        <div class="np-chart" id="dir-chart"></div>
+    <div class="np-grid" id="aging-wrap">
+      <section class="np-sec" id="aging">
+        <h2 class="np-h2">Возраст долга</h2>
+        <p class="np-note">Сколько дней прошло с даты выписки до даты отчёта. Платежи старше месяца — кандидаты в хвосты.</p>
+        <div class="np-chart" id="age-chart"></div>
       </section>
       <section class="np-sec" id="channels">
         <h2 class="np-h2">По каналам</h2>
-        <p class="np-note">Сумма остатка и доля от выбранного.</p>
+        <p class="np-note">Сумма остатка и доля от выбранного. Клик — фильтр по каналу.</p>
         <div class="np-chart" id="ch-chart"></div>
       </section>
     </div>
 
     <section class="np-sec" id="regions">
       <h2 class="np-h2">По регионам</h2>
-      <p class="np-note">Регион и его региональный директор. Сумма остатка, в скобках — число платежей.</p>
+      <p class="np-note">Сумма остатка, в скобках — число платежей. Клик — фильтр по региону.</p>
       <div class="np-chart" id="branch-chart"></div>
+      <h3 class="np-h3">Рейтинг регионов по динамике</h3>
+      <p class="np-note">Поступления нераспознанных с начала <span data-k="cur" data-src="ctx"></span> г. против того же периода <span data-k="prevYear" data-src="ctx"></span> г. Сверху — где проблема растёт быстрее всего.<span id="regdyn-note"></span></p>
+      <div class="np-scroll"><table class="np-table np-regdyn"><thead id="regdyn-head"></thead><tbody id="regdyn-body"></tbody></table></div>
     </section>
 
     <section class="np-sec" id="matrix">
       <h2 class="np-h2">Динамика по регионам и годам</h2>
-      <p class="np-note">Остаток в тысячах ₸ по году поступления. Чем темнее ячейка, тем больше хвост. Строки «Итого» — по региональному директору.</p>
+      <p class="np-note">Остаток в тысячах ₸ по году поступления. Чем темнее ячейка, тем больше хвост.</p>
       <div class="np-scroll"><table class="np-table np-matrix"><thead id="matrix-head"></thead><tbody id="matrix-body"></tbody></table></div>
     </section>
 
     <section class="np-sec" id="orgs">
       <h2 class="np-h2">Организации</h2>
-      <p class="np-note">Остаток по каждой компании и по годам (тыс. ₸). Нажмите на название, чтобы открыть её платежи. Сортировка — по клику на заголовок.</p>
+      <p class="np-note">Остаток по каждой компании и по годам (тыс. ₸). Нажмите на название, чтобы открыть её карточку. Сортировка — по клику на заголовок.</p>
       <div class="np-scroll"><table class="np-table np-orgs"><thead id="orgs-head"></thead><tbody id="orgs-body"></tbody></table></div>
       <div class="np-more"><span class="np-note" id="orgs-shown"></span><button class="np-btn" id="orgs-more" type="button">Показать ещё</button><button class="np-btn" id="orgs-all" type="button">Показать все</button></div>
-    </section>
-
-    <div class="np-shade" id="shade" hidden></div>
-    <section class="np-sec np-drawer" id="org-payments" hidden role="dialog" aria-modal="true" aria-labelledby="org-name">
-      <div class="np-head-row">
-        <h2 class="np-h2">Платежи: <span id="org-name"></span></h2>
-        <button class="np-btn" id="org-close" type="button">Закрыть</button>
-      </div>
-      <p class="np-note" id="org-meta"></p>
-      <p class="np-note">Все нераспознанные платежи компании (без учёта фильтров), от новых к старым. Закрыть — Esc или клик мимо панели.</p>
-      <div class="np-scroll">
-        <table class="np-table np-pay">
-          <thead><tr><th>Дата выписки</th><th>Номер платежа</th><th class="num">К распознанию, ₸</th><th class="num">Платёж, ₸</th><th>Список</th><th>Проводка</th><th>Канал</th><th>Референс</th><th>Назначение</th></tr></thead>
-          <tbody id="pay-body"></tbody>
-        </table>
-      </div>
     </section>
 
     <details class="np-foot">
       <summary>Как считаются показатели</summary>
       <p>Источник — загруженная выгрузка нераспознанных платежей (листы с колонками «Дата выписки», «Плановая сумма»; листы с БИН имеют приоритет). Дата отчёта берётся из строки «Date: …» в шапке листа.</p>
       <p><b>Нераспознано, ₸</b> — «Плановая сумма»: часть платежа, которую нужно распознать. Для списков MT102 это остаток от общего платежа.</p>
-      <p><b>Год поступления</b> — год даты выписки. Диаграмма по годам показывает, сколько из платежей каждого года ещё висит. Чтобы видеть расчистку во времени, загружайте новую выгрузку каждый месяц.</p>
-      <p><b>Региональный директор</b> — Шамиль, за ним закреплены все регионы. Он и пороги приоритетов настраиваются в файле <code>js/config.js</code>.</p>
-      <p><b>Канал «Не указан»</b> — в выгрузке пусто или #N/A. Организации без читаемого наименования показаны по БИН.</p>
+      <p><b>Год поступления</b> — год даты выписки. Диаграмма по годам показывает, сколько из платежей каждого года ещё висит.</p>
+      <p><b>Сравнение с прошлой выгрузкой</b> — платёж считается тем же, если совпадают номер, дата выписки и сумма. Был в прошлой выгрузке и пропал — распознан; появился — новый. Новая выгрузка автоматически сравнивается с предыдущей, загруженной на этом компьютере.</p>
+      <p><b>Цель</b> считается по всей выгрузке, без учёта фильтров: насколько уменьшился остаток платежей прошлых лет с момента постановки цели.</p>
+      <p><b>Канал «Не указан»</b> — в выгрузке пусто или #N/A. Организации без читаемого наименования показаны по БИН. Регионы и пороги приоритетов настраиваются в файле <code>js/config.js</code>.</p>
     </details>
   </div>
 
+  <!-- Карточка компании -->
+  <div class="np-shade" id="shade" hidden></div>
+  <section class="np-drawer" id="org-payments" hidden role="dialog" aria-modal="true" aria-labelledby="org-name">
+    <div class="np-head-row">
+      <div>
+        <h2 class="np-h2" id="org-name"></h2>
+        <p class="np-note" id="org-meta"></p>
+      </div>
+      <button class="np-btn" id="org-close" type="button">Закрыть</button>
+    </div>
+    <div class="np-org-grid">
+      <div class="np-card np-org-sum" id="org-sum"></div>
+      <div class="np-card">
+        <h3 class="np-h3 np-h3-0">Работа по компании</h3>
+        <div class="np-mark">
+          <label class="np-f"><span>Ответственный</span><input class="np-input" id="m-owner" type="text" autocomplete="off" placeholder="ФИО сотрудника"></label>
+          <label class="np-f"><span>Статус</span><select id="m-status"></select></label>
+          <label class="np-f np-f-full"><span>Комментарий</span><textarea class="np-input" id="m-note" rows="2" placeholder="Что сделано, что ждём"></textarea></label>
+        </div>
+        <p class="np-note" id="m-saved">Сохраняется автоматически на этом компьютере.</p>
+      </div>
+    </div>
+    <details class="np-letter" id="letter">
+      <summary>Письмо в бухгалтерию компании — запрос списка застрахованных</summary>
+      <textarea class="np-input" id="letter-text" rows="12"></textarea>
+      <button class="np-btn np-primary" id="letter-copy" type="button">Копировать письмо</button>
+    </details>
+    <h3 class="np-h3">Все нераспознанные платежи</h3>
+    <p class="np-note">Без учёта фильтров, от новых к старым. Закрыть — Esc или клик мимо панели.</p>
+    <div class="np-scroll">
+      <table class="np-table np-pay">
+        <thead><tr><th>Дата выписки</th><th>Номер платежа</th><th class="num">К распознанию, ₸</th><th class="num">Платёж, ₸</th><th>Список</th><th>Проводка</th><th>Канал</th><th>Референс</th><th>Назначение</th></tr></thead>
+        <tbody id="pay-body"></tbody>
+      </table>
+    </div>
+  </section>
+
   <div class="np-tip" id="tip" hidden></div>
+  <div class="np-toast" id="toast" role="status" hidden></div>
   <button class="np-btn np-up" id="up" type="button" aria-label="Наверх" hidden>↑ Наверх</button>
 </main>
 
@@ -213,6 +265,7 @@
 <script src="js/config.js"></script>
 <script src="js/parse.js"></script>
 <script src="js/calc.js"></script>
+<script src="js/demo.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

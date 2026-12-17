@@ -98,6 +98,7 @@
 
     const raw = [];
     const seen = new Set();
+    const st = { noDate: 0, dup: 0 };
     use.forEach((t) => {
       const col = (n) => t.header.indexOf(n);
       const c = {
@@ -109,12 +110,12 @@
       t.body.forEach((r) => {
         if (!r) return;
         const date = toISO(r[c.date]);
-        if (!date) return;
+        if (!date) { if (c.amount >= 0 && r[c.amount] !== null && r[c.amount] !== '') st.noDate += 1; return; }
         const get = (k) => (c[k] >= 0 ? r[c[k]] : null);
         const id = clean(get('id'));
         const amount = num(get('amount'));
         const key = id + '|' + date + '|' + amount;
-        if (seen.has(key)) return;
+        if (seen.has(key)) { st.dup += 1; return; }
         seen.add(key);
         let bin = get('bin');
         bin = bin === null || bin === '' ? '' : String(typeof bin === 'number' ? Math.round(bin) : clean(bin)).padStart(12, '0');
@@ -139,11 +140,12 @@
     Object.entries(names).forEach(([b, m]) => { best[b] = Object.entries(m).sort((a, c) => c[1] - a[1])[0][0]; });
 
     const warnings = [];
+    st.fixed = 0; st.unreadable = 0;
     const rows = raw.map((r) => {
       let org;
       if (r.name && !isGarbled(r.name)) org = r.name;
-      else if (r.bin && best[r.bin]) org = best[r.bin];
-      else if (r.name) org = tryDecode(r.name) || `Наименование не читается в выгрузке (БИН ${r.bin})`;
+      else if (r.bin && best[r.bin]) { org = best[r.bin]; if (r.name) st.fixed += 1; }
+      else if (r.name) { const d = tryDecode(r.name); if (d) st.fixed += 1; else st.unreadable += 1; org = d || `Наименование не читается в выгрузке (БИН ${r.bin})`; }
       else org = r.bin ? `Без наименования (БИН ${r.bin})` : 'Без наименования и БИН';
       const ch = cfg.channels.includes(r.channel) ? r.channel : 'Не указан';
       return {
@@ -160,6 +162,10 @@
 
     if (!reportDate) reportDate = rows.reduce((m, r) => (r.date > m ? r.date : m), '');
 
-    return { rows, reportDate, sheets: use.map((t) => t.name), warnings };
+    st.rows = rows.length;
+    st.noBin = rows.filter((r) => !r.bin).length;
+    st.noChannel = rows.filter((r) => r.channel === 'Не указан').length;
+    st.unknownBranch = Array.from(new Set(rows.filter((r) => !dirOf[r.branch]).map((r) => r.branch)));
+    return { rows, reportDate, sheets: use.map((t) => t.name), warnings, stats: st };
   };
 })();
